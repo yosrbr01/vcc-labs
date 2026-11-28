@@ -23,3 +23,12 @@
 2) Une image Docker est un artefact figé qui contient le code de l'application et ses dépendances. Un Pod est la plus petite unité déployable de Kubernetes : il fait tourner un ou plusieurs conteneurs créés à partir d'une image. Le Deployment est le manifest qui déclare le nombre de replicas (de Pods) et le modèle des Pods, notamment l'image à utiliser. Lien entre les trois : le Deployment crée et maintient les Pods, et chaque Pod exécute un conteneur lancé à partir de l'image.
 
 3) La réconciliation consiste à comparer en continu l'état désiré à l'état réel et à corriger l'écart. Le responsable est le Controller Manager. Le Scheduler choisit le nœud, et le kubelet lance le Pod.
+
+### Etape 3 :
+
+1) L'IP d'un Pod est interne au cluster : elle n'est pas joignable depuis l'extérieur et est aussi éphémère. Chaque fois qu'un Pod est recréé, le nouveau Pod a une nouvelle adresse IP. Il serait donc très difficile pour un utilisateur de suivre ces adresses. Le Service fournit à la place un point d'accès stable vers les Pods.
+
+2) Grâce au selector du Service (app: calculator-calc), qui correspond au label posé sur les Pods par le template du Deployment. Le Service transmet les requêtes à tous les Pods qui portent ce label. Ensuite, comme c'est un NodePort, le même port est ouvert sur toutes les machines du cluster : sur chaque machine, kube-proxy redirige ce qui arrive sur ce port vers un Pod du Service, et Calico transporte la requête jusqu'au nœud où il tourne.
+
+3) targetPort (80) = le port où le conteneur écoute. port (80) = le port du Service dans le cluster. nodePort (30xxx) = le port ouvert sur chaque nœud pour l'accès depuis l'extérieur.
+
