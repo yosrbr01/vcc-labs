@@ -51,4 +51,12 @@
 
 2) Jenkins orchestre le pipeline CI/CD. À chaque nouveau commit: il récupère le code depuis Git, construit les images Docker, les publie sur le Registry, puis déclenche le déploiement sur Kubernetes. Si une étape échoue, il arrête le pipeline et le signale.
 
+#### Etape 2 :
+
+ 1) La récupération du code (git clone) et la construction des 5 images (docker build), plus le déclenchement lui-même, que nous faisions nous-mêmes en lançant les commandes. Après la partie 3 s'ajoutent le docker push et le kubectl apply.
+
+2) Le stage échoue, le build est marqué en échec et le pipeline s'arrête : les étapes suivantes (push, deploy) ne sont pas exécutées. Rien n'est déployé, l'application reste sur la version précédente, et l'erreur est visible dans la sortie console de Jenkins.
+
+3) Il faut d'abord rendre Jenkins joignable depuis Internet, avec une IP publique et son port ouvert, pour que GitHub puisse l'appeler. Ensuite, dans GitHub, on ajoute un webhook pointant vers http://<IP_Jenkins>:<port>/github-webhook/, qui sera appelé à chaque push. Enfin, dans le job Jenkins, on active le déclencheur par webhook GitHub à la place du polling.
+
 
