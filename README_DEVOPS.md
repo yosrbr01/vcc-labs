@@ -2,7 +2,9 @@
 
 ## Checkpoints
 
-### Etape 1 :
+### TP 1 : Déployer une application sur Kubernetes
+
+#### Etape 1 :
 
 1) VM-K8s est le master dans l'architecture mise en place . Concrètement, il héberge le Control Plane (API Server, Scheduler, etcd et Controller Manager). Contrairement aux nœuds workers, le master ne fait pas tourner l'application : il décide, stocke l'état du cluster et attribue à chaque worker ce qu'il fera tourner. Les workers vont alors chercher les images dans le registry et font tourner les conteneurs via containerd.
 
@@ -16,7 +18,7 @@
 
     Calico (install_k8s_master_network.sh) : le plugin réseau (CNI) -> donne une IP à chaque Pod et permet aux Pods de nœuds différents de communiquer. Sans lui, les nœuds restent en état NotReady.
 
-### Etape 2 :
+#### Etape 2 :
 
 1) Un Deployment est une déclaration de l'état désiré : l'image à lancer et le nombre de replicas. On ne déploie pas directement un Pod car, si le Pod est supprimé ou plante, il faut le recréer à la main. Avec le Deployment, on applique le principe de l'Autonomic Computing : la boucle de réconciliation fait toujours converger le cluster vers l'état désiré.
 
@@ -24,7 +26,7 @@
 
 3) La réconciliation consiste à comparer en continu l'état désiré à l'état réel et à corriger l'écart. Le responsable est le Controller Manager. Le Scheduler choisit le nœud, et le kubelet lance le Pod.
 
-### Etape 3 :
+#### Etape 3 :
 
 1) L'IP d'un Pod est interne au cluster : elle n'est pas joignable depuis l'extérieur et est aussi éphémère. Chaque fois qu'un Pod est recréé, le nouveau Pod a une nouvelle adresse IP. Il serait donc très difficile pour un utilisateur de suivre ces adresses. Le Service fournit à la place un point d'accès stable vers les Pods.
 
@@ -33,10 +35,20 @@
 3) targetPort (80) = le port où le conteneur écoute. port (80) = le port du Service dans le cluster. nodePort (30xxx) = le port ouvert sur chaque nœud pour l'accès depuis l'extérieur.
 
 
-### Etape 4 :
+#### Etape 4 :
 
 1) calc-service utilise un NodePort car ce service doit être accessible depuis l'extérieur par les utilisateurs (c'est notre frontend ici). Les autres services ne sont pas utilisés directement par l'utilisateur mais par calc-service. Ils utilisent donc un Service de type ClusterIP, qui leur permet d'être accessibles de manière stable à l'intérieur du cluster (c'est le backend).
 
 2) Chaque Service a un nom. Le DNS interne de Kubernetes traduit http://<nom_service>:<num_Port>  en l'adresse IP stable du Service, qui transmet ensuite la requête à un des Pods. Le frontend n'a donc pas besoin de connaître l'adresse IP des Pods.
 
 3) L'IP d'un Pod est éphémère. Au premier redémarrage, rolling update ou changement d'échelle, elle change, et le frontend appellerait une adresse qui n'existe plus. Le Service permet un accès stable aux Pods.
+
+### TP 2 : Le pipeline CI/CD
+
+#### Etape 1 :
+
+1) Jenkins est le logiciel qui automatise et orchestre les étapes du pipeline. Il pousse les images Docker, construites à partir du code de l'application, sur le Registry : d'où la nécessité de pouvoir communiquer avec VM-Registry. Il doit ensuite envoyer les manifests Kubernetes à l'API Server (kubectl apply) pour que ces images soient déployées : d'où la nécessité de pouvoir communiquer avec VM-K8s.
+
+2) Jenkins orchestre le pipeline CI/CD. À chaque nouveau commit: il récupère le code depuis Git, construit les images Docker, les publie sur le Registry, puis déclenche le déploiement sur Kubernetes. Si une étape échoue, il arrête le pipeline et le signale.
+
+
