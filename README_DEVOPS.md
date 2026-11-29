@@ -37,6 +37,6 @@
 
 1) calc-service utilise un NodePort car ce service doit être accessible depuis l'extérieur par les utilisateurs (c'est notre frontend ici). Les autres services ne sont pas utilisés directement par l'utilisateur mais par calc-service. Ils utilisent donc un Service de type ClusterIP, qui leur permet d'être accessibles de manière stable à l'intérieur du cluster (c'est le backend).
 
-2) Chaque Service a un nom. Le DNS interne de Kubernetes traduit http://<nom_service>:<port> en l'adresse IP stable du Service, qui transmet ensuite la requête à un des Pods. Le frontend n'a donc pas besoin de connaître l'adresse IP des Pods.
+2) Chaque Service a un nom. Le DNS interne de Kubernetes traduit http://<nom_service>:<num_Port>  en l'adresse IP stable du Service, qui transmet ensuite la requête à un des Pods. Le frontend n'a donc pas besoin de connaître l'adresse IP des Pods.
 
 3) L'IP d'un Pod est éphémère. Au premier redémarrage, rolling update ou changement d'échelle, elle change, et le frontend appellerait une adresse qui n'existe plus. Le Service permet un accès stable aux Pods.
