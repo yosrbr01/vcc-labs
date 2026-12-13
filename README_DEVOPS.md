@@ -59,4 +59,23 @@
 
 3) Il faut d'abord rendre Jenkins joignable depuis Internet, avec une IP publique et son port ouvert, pour que GitHub puisse l'appeler. Ensuite, dans GitHub, on ajoute un webhook pointant vers http://<IP_Jenkins>:<port>/github-webhook/, qui sera appelé à chaque push. Enfin, dans le job Jenkins, on active le déclencheur par webhook GitHub à la place du polling.
 
+#### Etape 3 :
+
+1) Jenkins doit disposer d'un accès à l'API Kubernetes pour pouvoir déployer automatiquement l'application sur le cluster. Concrètement, Jenkins exécute la commande kubectl apply pour transmettre les manifests à l'API Server de VM-K8s. Le fichier jenkins-kubeconfig contient les informations et le token nécessaires pour s'authentifier auprès du cluster. Sans cet accès, Jenkins pourrait construire et publier les images sur le Registry mais pas les déployer.
+
+2) On distingue deux parties dans notre pipeline :
+   - CI (Continuous Integration) : récupération du code source depuis GitHub (git checkout), construction des 5 images Docker (docker build) et publication de ces images sur VM-Registry (docker push).
+   - CD (Continuous Delivery / Deployment) : déploiement automatique de l'application sur le cluster Kubernetes (kubectl apply) à partir des images disponibles dans le Registry. Dans notre cas, puisqu'il n'y a pas de validation manuelle avant le déploiement, on parle de Continuous Deployment.
+
+3) Le parcours d'une modification du code source est le suivant :
+   - Git / GitHub : le développeur modifie le code source et pousse son commit sur le dépôt distant (git push).
+   - Jenkins : détecte la modification grâce au polling SCM (toutes les 5 minutes environ) et déclenche automatiquement le pipeline décrit dans le Jenkinsfile.
+   - Git : Jenkins récupère la nouvelle version du code source.
+   - Docker : Jenkins construit les 5 images Docker à partir des Dockerfiles (docker build).
+   - Docker Registry : Jenkins publie les images construites sur VM-Registry (docker push).
+   - Kubernetes : Jenkins transmet les manifests à l'API Server de VM-K8s (kubectl apply).
+   - Controller Manager : si le modèle des Pods du Deployment a été modifié, Kubernetes déclenche la mise à jour des Pods pour faire converger l'état réel vers le nouvel état désiré.
+   - Scheduler : attribue les nouveaux Pods aux différents workers du cluster.
+   - Kubelet / containerd : récupèrent les images depuis le Registry et lancent les nouveaux conteneurs.
+   - Service Kubernetes : permet aux utilisateurs de continuer à accéder à l'application Calculator sans changer d'adresse.
 
