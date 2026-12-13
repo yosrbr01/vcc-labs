@@ -71,3 +71,26 @@
 
 ### Etape 1
 <img width="902" height="542" alt="architecture drawio" src="https://github.com/user-attachments/assets/4b06d7be-4f2a-4748-89dd-17034ac89069" />
+### Etape 2
+
+1) La VM connectée à Internet joue deux rôles dans notre architecture :
+   - Elle héberge le frontend (calc-service) qui permet aux utilisateurs d'accéder à l'application depuis Internet grâce à son IP flottante.
+   - Elle sert de proxy SSH (ProxyJump) pour accéder aux autres VM qui disposent uniquement d'adresses IP privées. On peut donc administrer toutes les VM sans avoir à leur attribuer une IP flottante à chacune.
+
+2) Le fait de répartir les services sur plusieurs VM permet :
+   - Une meilleure isolation des services : si une VM tombe en panne, les autres continuent de fonctionner.
+   - Une meilleure sécurité puisque seul le frontend est exposé à Internet.
+   - Une gestion indépendante des ressources : on peut redimensionner chaque VM en fonction des besoins du service qu'elle héberge.
+   - La possibilité de mettre à jour ou de redémarrer un service indépendamment des autres.
+
+### Etape 3
+
+1) Les flux réseau nécessaires dans notre architecture sont :
+   - HTTP (TCP) depuis Internet vers le frontend via son IP flottante et le port publié, pour permettre aux utilisateurs d'accéder à l'application.
+   - HTTP (TCP) entre le frontend et les services backend (sum, sub, mul, div) via leurs adresses IP privées et leurs ports respectifs. Ces flux sont autorisés uniquement au sein du groupe de sécurité.
+   - SSH (TCP 22) depuis la machine hôte vers le frontend, puis du frontend vers les autres VM pour pouvoir les administrer.
+   - ICMP entre les VM du même groupe de sécurité pour vérifier la connectivité réseau (ping).
+
+2) Ouvrir tous les ports revient à autoriser des flux dont notre application n'a pas besoin, ce qui augmente les risques d'attaque. En ouvrant uniquement les ports nécessaires et en limitant les sources autorisées, on réduit ces risques. Par exemple, les ports des services backend ne doivent être accessibles que depuis le réseau interne puisque seul le frontend a besoin de communiquer avec eux.
+
+3) Non, Docker Compose permet de déployer plusieurs conteneurs sur une même machine mais ne permet pas de les répartir automatiquement sur plusieurs VM. Dans notre architecture, chaque VM dispose de son propre moteur Docker. Il faudrait donc lancer les services séparément sur chaque VM. Pour automatiser le déploiement des conteneurs sur plusieurs machines, on pourrait utiliser un orchestrateur comme Kubernetes.
